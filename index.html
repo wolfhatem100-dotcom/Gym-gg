@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GymLog – PPL Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f0f0f5; --surface: #e4e4ee; --card: #ffffff; --card-hover: #f7f7fc;
+  --danger: #e53e3e; --success: #0a9e6e; --text: #111120; --muted: #6666888; --border: #d0d0e0;
+  --push-a: #e85a10; --push-b: #ff7a3a;
+  --pull-a: #0080cc; --pull-b: #2aa6ff;
+  --legs-a: #7c3aed; --legs-b: #a066ff;
+  --cal-a:  #0a9e6e; --cal-b:  #07805a;
+}
+body {
+  background: var(--bg);
+  color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; padding: 0 0 90px;
+}
+
+/* ── NAV TABS (top) ── */
+.top-nav { background: #ffffff; border-bottom: 1px solid var(--border); display: flex; }
+.top-tab {
+  flex: 1; background: none; border: none; color: var(--muted);
+  font-family: 'Bebas Neue', sans-serif; font-size: 0.85rem; letter-spacing: 2px;
+  padding: 14px 4px 11px; cursor: pointer; position: relative; transition: color 0.2s;
+}
+.top-tab .ti { font-size: 1rem; display: block; margin-bottom: 2px; }
+.top-tab.active { color: var(--text); }
+
+/* ── PAGE SECTIONS ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── WORKOUT PAGE HEADER ── */
+.workout-header {
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px 0;
+  position: sticky; top: 52px; z-index: 90;
+}
+.workout-header h1 {
+  font-family: 'Bebas Neue', sans-serif; font-size: clamp(1.6rem, 5vw, 2.6rem);
+  letter-spacing: 4px; line-height: 1; text-align: center; margin-bottom: 14px;
+}
+.push-theme h1 { background: linear-gradient(90deg,var(--push-a),var(--push-b)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.pull-theme h1 { background: linear-gradient(90deg,var(--pull-a),var(--pull-b)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.legs-theme h1 { background: linear-gradient(90deg,var(--legs-a),var(--legs-b)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+.day-tabs { display: flex; border-top: 1px solid var(--border); }
+.day-tab {
+  flex: 1; background: none; border: none; color: var(--muted);
+  font-family: 'Bebas Neue', sans-serif; font-size: 0.95rem; letter-spacing: 2.5px;
+  padding: 12px 4px; cursor: pointer; position: relative; transition: color 0.2s;
+}
+.day-tab .di { font-size: 1rem; display: block; margin-bottom: 1px; }
+.day-tab.active { color: var(--text); }
+
+/* Stats banner */
+.volume-banner {
+  border-radius: 12px; margin: 14px 16px 0; padding: 11px 16px;
+  display: flex; justify-content: space-around; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.push-theme .volume-banner { background: rgba(255,106,47,0.07); border: 1px solid rgba(255,106,47,0.2); box-shadow: inset 0 1px 0 rgba(255,106,47,0.1); }
+.pull-theme .volume-banner { background: rgba(56,182,255,0.07); border: 1px solid rgba(56,182,255,0.2); box-shadow: inset 0 1px 0 rgba(56,182,255,0.1); }
+.legs-theme .volume-banner { background: rgba(180,140,255,0.07); border: 1px solid rgba(180,140,255,0.2); box-shadow: inset 0 1px 0 rgba(180,140,255,0.1); }
+.stat-item { text-align: center; min-width: 58px; }
+.stat-item .val { font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem; letter-spacing: 2px; line-height: 1; transition: transform 0.2s; }
+.push-theme .val { color: var(--push-a); } .pull-theme .val { color: var(--pull-a); } .legs-theme .val { color: var(--legs-a); }
+.val.bump { transform: scale(1.3); }
+.stat-item .lbl { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-top: 2px; }
+.stat-divider { width: 1px; height: 32px; background: var(--border); }
+
+/* Main */
+main { max-width: 680px; margin: 0 auto; padding: 18px 16px 0; }
+.section-label {
+  font-family: 'Bebas Neue', sans-serif; font-size: 0.9rem; letter-spacing: 3px;
+  color: var(--muted); margin-bottom: 10px; padding-left: 4px;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-label span { height: 1px; flex: 1; background: var(--border); }
+
+/* Exercise card */
+.exercise-card {
+  background: var(--card);
+  border: 1px solid var(--border); border-radius: 16px;
+  padding: 16px; margin-bottom: 12px; position: relative; overflow: hidden;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+}
+.exercise-card:hover { background: var(--card-hover); box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+.exercise-card::before { content: none; }
+.exercise-card:hover { background: var(--card-hover); }
+
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.card-num { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 2px; line-height: 1; }
+.push-card .card-num { color: var(--push-a); } .pull-card .card-num { color: var(--pull-a); } .legs-card .card-num { color: var(--legs-a); }
+.btn-delete { background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 0.7rem; padding: 4px 8px; cursor: pointer; transition: all 0.2s; }
+.btn-delete:hover { background: rgba(248,113,113,0.1); border-color: var(--danger); color: var(--danger); }
+
+/* Name + weight row */
+.name-weight-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 12px; }
+.weight-box { width: 90px; }
+
+label { font-size: 0.63rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); display: block; margin-bottom: 4px; }
+
+input[type="text"], input[type="number"] {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight: 500;
+  padding: 8px 11px; width: 100%; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+input::placeholder { color: #aaaacc; }
+.push-card input:focus { border-color: var(--push-a); box-shadow: 0 0 0 3px rgba(249,115,22,0.12); }
+.pull-card input:focus { border-color: var(--pull-a); box-shadow: 0 0 0 3px rgba(79,195,247,0.12); }
+.legs-card input:focus { border-color: var(--legs-a); box-shadow: 0 0 0 3px rgba(167,139,250,0.12); }
+
+/* Sets rows */
+.sets-section label { margin-bottom: 6px; }
+.sets-rows { display: flex; flex-direction: column; gap: 6px; }
+.set-row {
+  display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 7px;
+  background: var(--surface); border-radius: 9px; padding: 6px 10px;
+}
+.set-num { font-family: 'Bebas Neue', sans-serif; font-size: 0.85rem; color: var(--muted); text-align: center; }
+.set-reps-input { background: transparent; border: none; outline: none; border-bottom: 1px solid var(--border); border-radius: 0; padding: 3px 4px; font-size: 0.9rem; color: var(--text); width: 100%; -moz-appearance: textfield; }
+.set-reps-input::-webkit-outer-spin-button, .set-reps-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.set-reps-input:focus { border-bottom-color: var(--text); }
+.set-vol { font-size: 0.7rem; color: var(--muted); white-space: nowrap; min-width: 48px; text-align: right; }
+.push-card .set-vol { color: var(--push-b); } .pull-card .set-vol { color: var(--pull-b); } .legs-card .set-vol { color: var(--legs-b); }
+
+.sets-actions { display: flex; gap: 6px; margin-top: 8px; }
+.btn-set-action {
+  flex: 1; background: var(--surface); border: 1px dashed var(--border); border-radius: 8px;
+  color: var(--muted); font-size: 0.72rem; font-family: 'Inter', sans-serif; padding: 6px;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-set-action:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+/* Card footer */
+.card-footer { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.7rem; color: var(--muted); }
+.vol-val { font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 1px; }
+.push-card .vol-val { color: var(--push-b); } .pull-card .vol-val { color: var(--pull-b); } .legs-card .vol-val { color: var(--legs-b); }
+
+.btn-add { display: flex; align-items: center; justify-content: center; gap: 8px; background: transparent; border: 1.5px dashed var(--border); border-radius: 13px; color: var(--muted); font-family: 'Inter', sans-serif; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.8px; padding: 13px; width: 100%; cursor: pointer; transition: all 0.2s; margin-top: 2px; }
+.btn-add:hover { color: var(--text); border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.02); }
+
+/* ── ACTION BAR ── */
+.action-bar-wrap { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.97); border-top: 1px solid var(--border); backdrop-filter: blur(16px); padding: 10px 16px; z-index: 100; }
+.action-bar-inner { display: flex; gap: 10px; max-width: 648px; margin: 0 auto; }
+.btn-primary { flex: 1; border: none; border-radius: 12px; color: #ffffff; font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 2.5px; padding: 13px 20px; cursor: pointer; transition: opacity 0.2s, transform 0.1s; }
+.btn-primary.push { background: linear-gradient(90deg,var(--push-a),var(--push-b)); }
+.btn-primary.pull { background: linear-gradient(90deg,var(--pull-a),var(--pull-b)); }
+.btn-primary.legs { background: linear-gradient(90deg,var(--legs-a),var(--legs-b)); }
+.btn-primary.push:hover { opacity: 0.88; }
+.btn-primary.pull:hover { opacity: 0.88; }
+.btn-primary.legs:hover { opacity: 0.88; }
+.btn-primary:active { transform: scale(0.98); }
+.btn-secondary { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--muted); font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 2px; padding: 13px 18px; cursor: pointer; transition: all 0.2s; }
+.btn-secondary:hover { background: var(--card-hover); color: var(--text); border-color: rgba(0,0,0,0.2); }
+
+/* ── TIMER PAGE ── */
+.timer-page { max-width: 500px; margin: 0 auto; padding: 30px 20px; text-align: center; }
+.timer-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 4px; color: var(--muted); margin-bottom: 28px; }
+.timer-ring-wrap { position: relative; width: 220px; height: 220px; margin: 0 auto 28px; }
+.timer-ring-wrap svg { transform: rotate(-90deg); }
+.timer-ring-bg { fill: none; stroke: var(--surface); stroke-width: 10; }
+.timer-ring-fg { fill: none; stroke: var(--success); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 0.4s; }
+.timer-time {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  font-family: 'Bebas Neue', sans-serif; font-size: 3.4rem; letter-spacing: 3px;
+  color: var(--text); line-height: 1;
+}
+.timer-label { font-size: 0.65rem; letter-spacing: 2px; color: var(--muted); margin-top: 4px; text-transform: uppercase; }
+
+.preset-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
+.preset-btn {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  color: var(--muted); font-size: 0.8rem; font-weight: 600; padding: 7px 14px; cursor: pointer; transition: all 0.2s;
+}
+.preset-btn:hover, .preset-btn.active { background: rgba(52,211,153,0.15); border-color: var(--success); color: var(--success); }
+
+.custom-timer-row { display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 24px; }
+.custom-timer-row input { width: 70px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; padding: 8px; outline: none; -moz-appearance: textfield; }
+.custom-timer-row input::-webkit-outer-spin-button, .custom-timer-row input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.custom-timer-row span { color: var(--muted); font-size: 0.75rem; }
+.btn-set-custom { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 0.78rem; font-weight: 600; padding: 8px 14px; cursor: pointer; transition: all 0.2s; }
+.btn-set-custom:hover { border-color: var(--success); color: var(--success); }
+
+.timer-controls { display: flex; gap: 12px; justify-content: center; }
+.btn-timer { border: none; border-radius: 50%; width: 64px; height: 64px; font-size: 1.4rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
+.btn-timer.start { background: var(--success); color: #ffffff; }
+.btn-timer.pause { background: #f59e0b; color: #1a1200; }
+.btn-timer.reset { background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 1.1rem; }
+.btn-timer:hover { transform: scale(1.08); }
+.btn-timer:active { transform: scale(0.94); }
+
+/* ── CALENDAR PAGE ── */
+.cal-page { max-width: 680px; margin: 0 auto; padding: 20px 16px 0; }
+.cal-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.cal-month-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 3px; color: var(--text); }
+.cal-nav { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; color: var(--text); font-size: 1rem; padding: 6px 14px; cursor: pointer; transition: all 0.2s; }
+.cal-nav:hover { border-color: var(--cal-a); color: var(--cal-a); }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-dow { text-align: center; font-size: 0.62rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); padding: 4px 0 8px; font-weight: 600; }
+.cal-cell {
+  aspect-ratio: 1; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.18s; padding: 3px; position: relative;
+}
+.cal-cell:hover { border-color: var(--cal-a); background: rgba(52,211,153,0.07); }
+.cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+.cal-cell.today { border-color: var(--cal-a); }
+.cal-cell.today .cal-day-num { color: var(--cal-a); }
+.cal-day-num { font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 1px; color: var(--text); line-height: 1; }
+.cal-day-tag {
+  font-size: 0.52rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+  border-radius: 4px; padding: 1px 4px; margin-top: 3px; max-width: 100%; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.cal-day-tag.push { background: rgba(249,115,22,0.25); color: var(--push-a); }
+.cal-day-tag.pull { background: rgba(79,195,247,0.25); color: var(--pull-a); }
+.cal-day-tag.legs { background: rgba(167,139,250,0.25); color: var(--legs-a); }
+.cal-day-tag.rest { background: rgba(136,136,168,0.2); color: var(--muted); }
+.cal-day-tag.custom { background: rgba(52,211,153,0.2); color: var(--cal-a); }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+.modal-overlay.open { display: flex; }
+.modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; width: 90%; max-width: 340px; box-shadow: 0 24px 60px rgba(0,0,0,0.4); }
+.modal-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 3px; color: var(--text); margin-bottom: 4px; }
+.modal-date { font-size: 0.72rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 18px; }
+.modal-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.modal-opt {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+  padding: 10px 8px; text-align: center; cursor: pointer; transition: all 0.2s; font-size: 0.8rem; color: var(--muted);
+}
+.modal-opt:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+.modal-opt.selected.push { background: rgba(249,115,22,0.15); border-color: var(--push-a); color: var(--push-a); }
+.modal-opt.selected.pull { background: rgba(79,195,247,0.15); border-color: var(--pull-a); color: var(--pull-a); }
+.modal-opt.selected.legs { background: rgba(167,139,250,0.15); border-color: var(--legs-a); color: var(--legs-a); }
+.modal-opt.selected.rest { background: rgba(136,136,168,0.15); border-color: var(--muted); color: var(--muted); }
+.modal-opt .mo-icon { font-size: 1.3rem; display: block; margin-bottom: 3px; }
+.modal-custom-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+.modal-custom-input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.88rem; padding: 8px 11px; outline: none; margin-bottom: 14px; }
+.modal-custom-input:focus { border-color: var(--cal-a); }
+.modal-actions { display: flex; gap: 8px; }
+.btn-modal-save { flex: 1; background: linear-gradient(90deg,var(--cal-a),var(--cal-b)); border: none; border-radius: 10px; color: #ffffff; font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 2px; padding: 11px; cursor: pointer; transition: opacity 0.2s; }
+.btn-modal-save:hover { opacity: 0.88; }
+.btn-modal-cancel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 2px; padding: 11px 16px; cursor: pointer; }
+.btn-modal-clear { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); border-radius: 10px; color: var(--danger); font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 2px; padding: 11px 14px; cursor: pointer; }
+
+/* Legend */
+.cal-legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; padding: 12px 14px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); }
+.leg-item { display: flex; align-items: center; gap: 5px; font-size: 0.7rem; color: var(--muted); }
+.leg-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.leg-dot.push { background: var(--push-a); } .leg-dot.pull { background: var(--pull-a); }
+.leg-dot.legs { background: var(--legs-a); } .leg-dot.rest { background: var(--muted); }
+.leg-dot.custom { background: var(--cal-a); }
+
+/* Toast */
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-90px); font-weight: 600; font-size: 0.82rem; padding: 9px 20px; border-radius: 30px; z-index: 999; transition: transform 0.32s cubic-bezier(0.34,1.56,0.64,1); pointer-events: none; white-space: nowrap; }
+.toast.push { background: var(--push-a); color: #ffffff; }
+.toast.pull { background: var(--pull-a); color: #ffffff; }
+.toast.legs { background: var(--legs-a); color: #ffffff; }
+.toast.green { background: var(--success); color: #ffffff; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 400px) { .cal-day-num { font-size: 0.85rem; } .cal-day-tag { display: none; } }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div class="top-nav">
+  <button class="top-tab active" data-nav="workout" onclick="switchNav('workout')">
+    <span class="ti">🏋️</span>WORKOUT
+  </button>
+  <button class="top-tab" data-nav="timer" onclick="switchNav('timer')">
+    <span class="ti">⏱️</span>TIMER
+  </button>
+  <button class="top-tab" data-nav="cal" onclick="switchNav('cal')">
+    <span class="ti">📅</span>CALENDAR
+  </button>
+</div>
+
+<!-- ══════════ WORKOUT PAGE ══════════ -->
+<div class="page active" id="page-workout">
+  <div class="workout-header push-theme" id="workoutHeader">
+    <h1 id="headerTitle">PUSH DAY</h1>
+    <div class="day-tabs">
+      <button class="day-tab push active" onclick="switchDay('push')"><span class="di">🔥</span>PUSH</button>
+      <button class="day-tab pull" onclick="switchDay('pull')"><span class="di">💪</span>PULL</button>
+      <button class="day-tab legs" onclick="switchDay('legs')"><span class="di">🦵</span>LEGS</button>
+    </div>
+  </div>
+  <div class="push-theme" id="themeWrap">
+    <div class="volume-banner" id="volumeBanner">
+      <div class="stat-item"><div class="val" id="totalExercises">0</div><div class="lbl">Exercises</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat-item"><div class="val" id="totalSets">0</div><div class="lbl">Total Sets</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat-item"><div class="val" id="totalVolume">0</div><div class="lbl">Volume kg</div></div>
+    </div>
+    <main>
+      <p class="section-label" id="sectionLabel">Push Exercises <span></span></p>
+      <div id="exerciseList"></div>
+      <button class="btn-add" onclick="addExercise()">＋ &nbsp;Add Exercise</button>
+    </main>
+  </div>
+  <div class="action-bar-wrap">
+    <div class="action-bar-inner">
+      <button class="btn-secondary" onclick="clearDay()">Clear Day</button>
+      <button class="btn-primary push" id="saveBtn" onclick="saveSession()">Save Session</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TIMER PAGE ══════════ -->
+<div class="page" id="page-timer">
+  <div class="timer-page">
+    <div class="timer-title">REST TIMER</div>
+    <div class="timer-ring-wrap">
+      <svg width="220" height="220" viewBox="0 0 220 220">
+        <circle class="timer-ring-bg" cx="110" cy="110" r="100"/>
+        <circle class="timer-ring-fg" id="timerRing" cx="110" cy="110" r="100"
+          stroke-dasharray="628.3" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-time" id="timerDisplay">01:30</div>
+      <div class="timer-label" id="timerLabel">ready</div>
+    </div>
+
+    <div class="preset-btns">
+      <button class="preset-btn active" onclick="setPreset(30,this)">30s</button>
+      <button class="preset-btn" onclick="setPreset(60,this)">1 min</button>
+      <button class="preset-btn" onclick="setPreset(90,this)">1:30</button>
+      <button class="preset-btn" onclick="setPreset(120,this)">2 min</button>
+      <button class="preset-btn" onclick="setPreset(180,this)">3 min</button>
+    </div>
+
+    <div class="custom-timer-row">
+      <input type="number" id="customMin" placeholder="0" min="0" max="59" value="1"/>
+      <span>min</span>
+      <input type="number" id="customSec" placeholder="30" min="0" max="59" value="30"/>
+      <span>sec</span>
+      <button class="btn-set-custom" onclick="setCustom()">Set</button>
+    </div>
+
+    <div class="timer-controls">
+      <button class="btn-timer reset" id="btnReset" onclick="resetTimer()">↺</button>
+      <button class="btn-timer start" id="btnStartPause" onclick="toggleTimer()">▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ CALENDAR PAGE ══════════ -->
+<div class="page" id="page-cal">
+  <div class="cal-page">
+    <div class="cal-header-row">
+      <button class="cal-nav" onclick="calNav(-1)">‹</button>
+      <div class="cal-month-title" id="calMonthTitle"></div>
+      <button class="cal-nav" onclick="calNav(1)">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend">
+      <div class="leg-item"><div class="leg-dot push"></div>Push Day</div>
+      <div class="leg-item"><div class="leg-dot pull"></div>Pull Day</div>
+      <div class="leg-item"><div class="leg-dot legs"></div>Legs Day</div>
+      <div class="leg-item"><div class="leg-dot rest"></div>Rest</div>
+      <div class="leg-item"><div class="leg-dot custom"></div>Custom</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-title">LABEL DAY</div>
+    <div class="modal-date" id="modalDateLabel"></div>
+    <div class="modal-options">
+      <div class="modal-opt" data-type="push" onclick="selectOpt(this)"><span class="mo-icon">🔥</span>Push Day</div>
+      <div class="modal-opt" data-type="pull" onclick="selectOpt(this)"><span class="mo-icon">💪</span>Pull Day</div>
+      <div class="modal-opt" data-type="legs" onclick="selectOpt(this)"><span class="mo-icon">🦵</span>Legs Day</div>
+      <div class="modal-opt" data-type="rest" onclick="selectOpt(this)"><span class="mo-icon">😴</span>Rest Day</div>
+    </div>
+    <div class="modal-custom-label">Or type a custom label</div>
+    <input type="text" class="modal-custom-input" id="modalCustomInput" placeholder="e.g. Cardio, Yoga, Mobility…" oninput="clearOptSelection()" />
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-modal-clear" onclick="clearDayLabel()">Clear</button>
+      <button class="btn-modal-save" onclick="saveDayLabel()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast green" id="toast">Saved!</div>
+
+<script>
+/* ════════ NAV ════════ */
+function switchNav(nav) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + nav).classList.add('active');
+  document.querySelectorAll('.top-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.top-tab[data-nav="${nav}"]`).classList.add('active');
+  if (nav === 'cal') renderCal();
+}
+
+/* ════════ WORKOUT ════════ */
+const DAYS_CFG = {
+  push: { label:'Push Exercises', title:'PUSH DAY', exercises:['Bench Press','Overhead Press','Incline Dumbbell Press','Lateral Raises','Tricep Pushdown'] },
+  pull: { label:'Pull Exercises', title:'PULL DAY', exercises:['Deadlift','Pull-Ups / Lat Pulldown','Barbell Row','Face Pulls','Barbell Curl'] },
+  legs: { label:'Legs Exercises', title:'LEGS DAY', exercises:['Squat','Romanian Deadlift','Leg Press','Leg Curl','Calf Raises'] },
+};
+const wState = { push:[], pull:[], legs:[] };
+let nextId = 1, activeDay = 'push';
+
+function initDay(d) {
+  if (wState[d].length === 0) {
+    DAYS_CFG[d].exercises.forEach(name => {
+      wState[d].push({ id: nextId++, name, weight:'', sets:[{ reps:'' }] });
+    });
+  }
+}
+
+function switchDay(d) {
+  activeDay = d;
+  initDay(d);
+  document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.day-tab.${d}`).classList.add('active');
+  document.getElementById('headerTitle').textContent = DAYS_CFG[d].title;
+  document.getElementById('workoutHeader').className = `workout-header ${d}-theme`;
+  document.getElementById('themeWrap').className = `${d}-theme`;
+  document.getElementById('sectionLabel').childNodes[0].textContent = DAYS_CFG[d].label + ' ';
+  const sb = document.getElementById('saveBtn');
+  sb.className = `btn-primary ${d}`;
+  document.getElementById('toast').className = `toast ${d}`;
+  renderList();
+}
+
+function addExercise() {
+  wState[activeDay].push({ id: nextId++, name:'', weight:'', sets:[{reps:''}] });
+  renderList();
+  setTimeout(() => {
+    const cards = document.querySelectorAll('.exercise-card');
+    if (cards.length) cards[cards.length-1].scrollIntoView({ behavior:'smooth', block:'center' });
+  }, 60);
+}
+
+function removeExercise(id) {
+  wState[activeDay] = wState[activeDay].filter(e => e.id !== id);
+  renderList(); updateStats();
+}
+
+function updateName(id, v) { const ex = find(id); if(ex) { ex.name = v; } }
+function updateWeight(id, v) { const ex = find(id); if(ex) { ex.weight = v; updateStats(); refreshCardFooter(id); } }
+
+function updateSetReps(id, si, v) {
+  const ex = find(id);
+  if (!ex) return;
+  ex.sets[si].reps = v;
+  updateStats();
+  refreshSetVol(id, si);
+  refreshCardFooter(id);
+}
+
+function addSet(id) {
+  const ex = find(id);
+  if (!ex) return;
+  ex.sets.push({ reps:'' });
+  renderList();
+}
+
+function removeSet(id) {
+  const ex = find(id);
+  if (!ex || ex.sets.length <= 1) return;
+  ex.sets.pop();
+  renderList();
+}
+
+function find(id) { return wState[activeDay].find(e => e.id === id); }
+
+function setVol(ex, si) {
+  const w = parseFloat(ex.weight) || 0;
+  const r = parseInt(ex.sets[si].reps) || 0;
+  return Math.round(w * r * 10) / 10;
+}
+
+function totalVol(ex) { return ex.sets.reduce((a,_,si) => a + setVol(ex,si), 0); }
+
+function refreshSetVol(id, si) {
+  const el = document.getElementById(`sv-${id}-${si}`);
+  const ex = find(id);
+  if (el && ex) { const v = setVol(ex, si); el.textContent = v > 0 ? v+'kg' : ''; }
+}
+
+function refreshCardFooter(id) {
+  const ex = find(id);
+  if (!ex) return;
+  const vEl = document.getElementById(`vol-${id}`);
+  const sEl = document.getElementById(`sets-${id}`);
+  if (vEl) { const v = totalVol(ex); vEl.textContent = v > 0 ? v+' kg' : '—'; }
+  if (sEl) sEl.textContent = ex.sets.length + ' sets';
+}
+
+function calcVolume(ex) { return Math.round(totalVol(ex) * 10) / 10; }
+
+function updateStats() {
+  const list = wState[activeDay];
+  const totalSets = list.reduce((a,e) => a + e.sets.length, 0);
+  const totalVolkg = list.reduce((a,e) => a + calcVolume(e), 0);
+  animateStat('totalExercises', list.length);
+  animateStat('totalSets', totalSets);
+  animateStat('totalVolume', Math.round(totalVolkg * 10) / 10);
+}
+
+function animateStat(id, val) {
+  const el = document.getElementById(id);
+  if (el && el.textContent != val) {
+    el.textContent = val;
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 250);
+  }
+}
+
+function renderList() {
+  const list = document.getElementById('exerciseList');
+  list.innerHTML = '';
+  const d = activeDay;
+  wState[d].forEach((ex, idx) => {
+    const card = document.createElement('div');
+    card.className = `exercise-card ${d}-card`;
+
+    const setsHTML = ex.sets.map((s, si) => `
+      <div class="set-row">
+        <div class="set-num">S${si+1}</div>
+        <input type="number" class="set-reps-input" placeholder="reps" min="0" step="1"
+          value="${s.reps}"
+          oninput="updateSetReps(${ex.id},${si},this.value)" />
+        <div class="set-vol" id="sv-${ex.id}-${si}">${setVol(ex,si) > 0 ? setVol(ex,si)+'kg' : ''}</div>
+      </div>
+    `).join('');
+
+    const vol = calcVolume(ex);
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="card-num">#${String(idx+1).padStart(2,'0')}</span>
+        <button class="btn-delete" onclick="removeExercise(${ex.id})">✕ Remove</button>
+      </div>
+      <div class="name-weight-row">
+        <div>
+          <label>Exercise Name</label>
+          <input type="text" placeholder="e.g. Bench Press…"
+            value="${ex.name.replace(/"/g,'&quot;')}"
+            oninput="updateName(${ex.id},this.value)" />
+        </div>
+        <div class="weight-box">
+          <label>Weight kg</label>
+          <input type="number" placeholder="0" min="0" step="0.5"
+            value="${ex.weight}"
+            oninput="updateWeight(${ex.id},this.value)" />
+        </div>
+      </div>
+      <div class="sets-section">
+        <label>Sets & Reps</label>
+        <div class="sets-rows">${setsHTML}</div>
+        <div class="sets-actions">
+          <button class="btn-set-action" onclick="addSet(${ex.id})">＋ Add Set</button>
+          <button class="btn-set-action" onclick="removeSet(${ex.id})">− Remove Last Set</button>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span id="sets-${ex.id}">${ex.sets.length} sets</span>
+        <span style="margin-left:auto">Volume: <span class="vol-val" id="vol-${ex.id}">${vol > 0 ? vol+' kg' : '—'}</span></span>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+  updateStats();
+}
+
+function clearDay() {
+  if (!wState[activeDay].length || confirm(`Clear all ${activeDay} exercises?`)) {
+    wState[activeDay] = [];
+    renderList();
+  }
+}
+
+function saveSession() {
+  const msgs = { push:'Push day saved! 🔥', pull:'Pull day saved! 💪', legs:'Legs day saved! 🦵' };
+  showToast(msgs[activeDay]);
+}
+
+/* ════════ TIMER ════════ */
+const CIRC = 628.3;
+let timerTotal = 90, timerLeft = 90, timerRunning = false, timerInterval = null;
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playAlarm() {
+  try {
+    const ctx = getAudioCtx();
+    // Three beeps: ascending tone pattern
+    const beeps = [
+      { freq: 880, start: 0,   dur: 0.18 },
+      { freq: 880, start: 0.22, dur: 0.18 },
+      { freq: 1320, start: 0.44, dur: 0.4  },
+    ];
+    beeps.forEach(({ freq, start, dur }) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+      gain.gain.setValueAtTime(0, ctx.currentTime + start);
+      gain.gain.linearRampToValueAtTime(0.6, ctx.currentTime + start + 0.01);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + start + dur);
+      osc.start(ctx.currentTime + start);
+      osc.stop(ctx.currentTime + start + dur + 0.05);
+    });
+  } catch(e) { console.warn('Audio not available', e); }
+}
+
+function fmtTime(s) {
+  const m = Math.floor(s/60), sec = s%60;
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function updateRing() {
+  const pct = timerLeft / timerTotal;
+  document.getElementById('timerRing').style.strokeDashoffset = CIRC * (1 - pct);
+  const col = pct > 0.5 ? '#34d399' : pct > 0.25 ? '#facc15' : '#f87171';
+  document.getElementById('timerRing').style.stroke = col;
+  document.getElementById('timerDisplay').textContent = fmtTime(timerLeft);
+}
+
+function setPreset(secs, btn) {
+  stopTimer();
+  timerTotal = timerLeft = secs;
+  document.getElementById('timerLabel').textContent = 'ready';
+  document.getElementById('btnStartPause').textContent = '▶';
+  document.getElementById('btnStartPause').className = 'btn-timer start';
+  updateRing();
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function setCustom() {
+  const m = parseInt(document.getElementById('customMin').value) || 0;
+  const s = parseInt(document.getElementById('customSec').value) || 0;
+  const total = m*60 + s;
+  if (total > 0) {
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    setPreset(total, null);
+  }
+}
+
+function toggleTimer() {
+  // Prime audio context on first user gesture (required by mobile browsers)
+  try { getAudioCtx(); } catch(e) {}
+  if (timerRunning) {
+    stopTimer();
+    document.getElementById('btnStartPause').textContent = '▶';
+    document.getElementById('btnStartPause').className = 'btn-timer start';
+    document.getElementById('timerLabel').textContent = 'paused';
+  } else {
+    if (timerLeft === 0) { timerLeft = timerTotal; }
+    timerRunning = true;
+    document.getElementById('btnStartPause').textContent = '⏸';
+    document.getElementById('btnStartPause').className = 'btn-timer pause';
+    document.getElementById('timerLabel').textContent = 'running';
+    timerInterval = setInterval(() => {
+      timerLeft--;
+      updateRing();
+      if (timerLeft <= 0) {
+        stopTimer();
+        document.getElementById('timerLabel').textContent = 'done! 💪';
+        document.getElementById('btnStartPause').textContent = '▶';
+        document.getElementById('btnStartPause').className = 'btn-timer start';
+        playAlarm();
+        showToastGreen('Rest done — next set! 💪');
+      }
+    }, 1000);
+  }
+}
+
+function stopTimer() { timerRunning = false; clearInterval(timerInterval); timerInterval = null; }
+
+function resetTimer() {
+  stopTimer();
+  timerLeft = timerTotal;
+  document.getElementById('timerLabel').textContent = 'ready';
+  document.getElementById('btnStartPause').textContent = '▶';
+  document.getElementById('btnStartPause').className = 'btn-timer start';
+  updateRing();
+}
+
+function showToastGreen(msg) {
+  const t = document.getElementById('toast');
+  const prev = t.className;
+  t.className = 'toast green';
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.className = prev, 400); }, 2800);
+}
+
+// init timer ring
+setPreset(90, document.querySelector('.preset-btn.active'));
+
+/* ════════ CALENDAR ════════ */
+const calLabels = {}; // key: "YYYY-MM-DD" → { type, label }
+let calYear, calMonth;
+const now = new Date();
+calYear = now.getFullYear(); calMonth = now.getMonth();
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOWS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+let modalDateKey = null, selectedOpt = null;
+
+function calNav(dir) { calMonth += dir; if (calMonth > 11) { calMonth=0; calYear++; } if (calMonth < 0) { calMonth=11; calYear--; } renderCal(); }
+
+function renderCal() {
+  document.getElementById('calMonthTitle').textContent = `${MONTHS[calMonth]} ${calYear}`;
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  DOWS.forEach(d => { const el = document.createElement('div'); el.className='cal-dow'; el.textContent=d; grid.appendChild(el); });
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  for (let i=0; i<firstDay; i++) { const el=document.createElement('div'); el.className='cal-cell empty'; grid.appendChild(el); }
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  for (let d=1; d<=daysInMonth; d++) {
+    const key = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell' + (key===todayStr ? ' today' : '');
+    const num = document.createElement('div'); num.className='cal-day-num'; num.textContent=d; cell.appendChild(num);
+    if (calLabels[key]) {
+      const tag = document.createElement('div');
+      const lbl = calLabels[key];
+      tag.className = `cal-day-tag ${lbl.type}`;
+      tag.textContent = lbl.label || lbl.type;
+      cell.appendChild(tag);
+    }
+    cell.onclick = () => openModal(key, d);
+    grid.appendChild(cell);
+  }
+}
+
+function openModal(key, day) {
+  modalDateKey = key;
+  selectedOpt = calLabels[key] ? calLabels[key].type : null;
+  document.getElementById('modalDateLabel').textContent = `${MONTHS[calMonth]} ${day}, ${calYear}`;
+  document.getElementById('modalCustomInput').value = (calLabels[key] && calLabels[key].type==='custom') ? calLabels[key].label : '';
+  document.querySelectorAll('.modal-opt').forEach(o => {
+    o.classList.remove('selected','push','pull','legs','rest');
+    if (o.dataset.type === selectedOpt) o.classList.add('selected', selectedOpt);
+  });
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+function selectOpt(el) {
+  document.querySelectorAll('.modal-opt').forEach(o => o.classList.remove('selected','push','pull','legs','rest'));
+  selectedOpt = el.dataset.type;
+  el.classList.add('selected', selectedOpt);
+  document.getElementById('modalCustomInput').value = '';
+}
+
+function clearOptSelection() { selectedOpt = null; document.querySelectorAll('.modal-opt').forEach(o => o.classList.remove('selected','push','pull','legs','rest')); }
+
+function saveDayLabel() {
+  const custom = document.getElementById('modalCustomInput').value.trim();
+  if (custom) {
+    calLabels[modalDateKey] = { type:'custom', label: custom };
+  } else if (selectedOpt) {
+    const names = { push:'Push Day', pull:'Pull Day', legs:'Legs Day', rest:'Rest' };
+    calLabels[modalDateKey] = { type: selectedOpt, label: names[selectedOpt] };
+  } else { closeModal(); return; }
+  closeModal();
+  renderCal();
+}
+
+function clearDayLabel() { delete calLabels[modalDateKey]; closeModal(); renderCal(); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// Boot
+initDay('push');
+renderList();
+renderCal();
+</script>
+</body>
+</html>
